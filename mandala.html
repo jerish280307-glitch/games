@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Color Mandala Game</title>
+<style>
+  body {
+    margin: 0; padding: 0;
+    background: #222;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    user-select: none;
+    color: white;
+    font-family: Arial, sans-serif;
+  }
+  canvas {
+    background: #111;
+    border-radius: 16px;
+    box-shadow: 0 0 30px purple;
+  }
+  h1 {
+    margin-bottom: 10px;
+  }
+  button {
+    margin-top: 15px;
+    padding: 12px 32px;
+    font-size: 1.1rem;
+    border: none;
+    border-radius: 16px;
+    cursor: pointer;
+    background: purple;
+    color: white;
+    box-shadow: 0 0 13px #a020f0;
+  }
+  button:hover {
+    background: #b366f9;
+  }
+  #message {
+    margin-top: 20px;
+    font-size: 1.5rem;
+    color: #efc5ff;
+    text-shadow: 0 0 12px #bb33ff;
+  }
+</style>
+</head>
+<body>
+<h1>Color Mandala Game</h1>
+<canvas id="mandala" width="600" height="600"></canvas>
+<button id="resetBtn">Reset Mandala</button>
+<div id="message"></div>
+
+<script>
+  const canvas = document.getElementById('mandala');
+  const ctx = canvas.getContext('2d');
+  const centerX = canvas.width/2;
+  const centerY = canvas.height/2;
+  const rings = 6;      // Number of rings
+  const segments = 20;  // Number of segments per ring
+  const colorsCount = 120; // Number of colors
+  const ringsData = [];
+
+  // Generate vibrant random colors
+  function randColor() {
+    const hue = Math.floor(Math.random() * 360);
+    const saturation = 70 + Math.random() * 30;
+    const lightness = 50 + Math.random() * 15;
+    return `hsl(${hue}, ${saturation}%, ${lightness}%)`;
+  }
+
+  // Build array of colors for user to pick cycles through
+  const colorPalette = [];
+  for(let i=0;i<colorsCount;i++){
+    colorPalette.push(randColor());
+  }
+
+  // Creating mandala structure  each segment track color index (-1 for empty)
+  for(let r=0;r<rings;r++) {
+    const ringRadiusInner = (canvas.width/2) * (r / rings);
+    const ringRadiusOuter = (canvas.width/2) * ((r + 1) / rings);
+    ringsData.push([]);
+    for(let s=0;s<segments;s++) {
+      ringsData[r].push({colorIndex: -1, angleStart: (s * 2 * Math.PI) / segments, radiusInner: ringRadiusInner, radiusOuter: ringRadiusOuter});
+    }
+  }
+
+  // Draw mandala rings
+  function drawMandala() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for(let r=0; r<rings; r++) {
+      for(let s=0; s<segments; s++) {
+        const seg = ringsData[r][s];
+        ctx.beginPath();
+        ctx.moveTo(centerX + seg.radiusInner * Math.cos(seg.angleStart), centerY + seg.radiusInner * Math.sin(seg.angleStart));
+        ctx.arc(centerX, centerY, seg.radiusOuter, seg.angleStart, seg.angleStart + (2 * Math.PI) / segments);
+        ctx.lineTo(centerX + seg.radiusInner * Math.cos(seg.angleStart + (2 * Math.PI) / segments), centerY + seg.radiusInner * Math.sin(seg.angleStart + (2 * Math.PI) / segments));
+        ctx.closePath();
+        if(seg.colorIndex === -1) {
+          ctx.fillStyle = '#333';
+          ctx.strokeStyle = 'white';
+          ctx.lineWidth = 0.5;
+        } else {
+          ctx.fillStyle = colorPalette[seg.colorIndex];
+          ctx.strokeStyle = 'white';
+          ctx.lineWidth = 1;
+        }
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+  }
+
+  // Get mouse position relative to canvas
+  function getMousePos(evt) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: evt.clientX - rect.left,
+      y: evt.clientY - rect.top
+    };
+  }
+
+  // Find clicked segment
+  function findSegment(x,y) {
+    const dx = x - centerX;
+    const dy = y - centerY;
+    const dist = Math.sqrt(dx*dx + dy*dy);
+
+    if(dist > canvas.width/2) return null; // outside mandala
+
+    // Find which ring
+    let ringIndex = Math.floor((dist / (canvas.width/2)) * rings);
+    if(ringIndex >= rings) ringIndex = rings-1;
+
+    // Find which segment
+    let angle = Math.atan2(dy, dx);
+    if(angle < 0) angle += 2*Math.PI;
+    let segmentIndex = Math.floor((angle / (2*Math.PI)) * segments);
+    if(segmentIndex >= segments) segmentIndex = segments-1;
+
+    return {ring: ringIndex, segment: segmentIndex};
+  }
+
+  // Current selected color index in palette
+  let currentColorIndex = 0;
+
+  // Color segment on click
+  canvas.addEventListener('click', (evt) => {
+    const pos = getMousePos(evt);
+    const seg = findSegment(pos.x, pos.y);
+    if(!seg) return;
+    if(ringsData[seg.ring][seg.segment].colorIndex === -1) {
+      ringsData[seg.ring][seg.segment].colorIndex = currentColorIndex;
+      currentColorIndex = (currentColorIndex + 1) % colorsCount;
+      drawMandala();
+      checkCompletion();
+    }
+  });
+
+  // Check if whole mandala colored
+  function checkCompletion() {
+    for(let r=0;r<rings;r++) {
+      for(let s=0;s<segments;s++) {
+        if(ringsData[r][s].colorIndex === -1) return false;
+      }
+    }
+    showAppreciation();
+    return true;
+  }
+
+  // Show appreciation message
+  const messageDiv = document.getElementById('message');
+  function showAppreciation() {
+    messageDiv.textContent = '🎉 Amazing! You colored the entire Mandala! 🎉';
+  }
+
+  // Reset mandala colors
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    for(let r=0;r<rings;r++) {
+      for(let s=0;s<segments;s++) {
+        ringsData[r][s].colorIndex = -1;
+      }
+    }
+    currentColorIndex = 0;
+    messageDiv.textContent = '';
+    drawMandala();
+  });
+
+  drawMandala();
+</script>
+</body>
+</html>

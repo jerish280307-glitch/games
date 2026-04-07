@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Funky Bubble Pop Game</title>
+  <style>
+    body {
+      background: linear-gradient(135deg, #ff9a9e 0%, #fad0c4 99%, #fad0c4 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      min-height: 100vh;
+      font-family: 'Segoe UI', Verdana, sans-serif;
+      margin: 0;
+    }
+
+    h2 {
+      margin-top: 32px;
+      color: #6a4cff;
+      text-shadow: 1px 1px 2px #fff;
+      font-size: 2rem;
+      font-weight: bold;
+    }
+
+    .score-board {
+      margin: 20px 0;
+      font-size: 1.2rem;
+      color: #474747;
+      background: #fffbe6;
+      border-radius: 12px;
+      box-shadow: 2px 2px 8px #ffd9de;
+      padding: 12px 28px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    #reset {
+      background: linear-gradient(90deg, #a1c4fd 0%, #c2e9fb 100%);
+      border: none;
+      border-radius: 8px;
+      padding: 8px 20px;
+      font-weight: bold;
+      color: #333;
+      cursor: pointer;
+      box-shadow: 1px 2px 6px #d4fc79;
+      transition: background 0.3s;
+    }
+    #reset:hover {
+      background: linear-gradient(90deg, #fbc2eb 0%, #a6c1ee 100%);
+      color: #6a4cff;
+    }
+
+    #bubble-container {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      width: 440px;
+      margin: 0 auto;
+    }
+
+    .bubble {
+      width: 60px;
+      height: 60px;
+      margin: 10px;
+      border-radius: 50%;
+      box-shadow: 0 0 20px 8px #fff9c490;
+      cursor: pointer;
+      transition: transform 0.18s cubic-bezier(.35,.75,.45,1), opacity 0.25s;
+      outline: none;
+      border: 4px solid rgba(255,255,255,0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+    }
+
+    .bubble:active {
+      transform: scale(1.3) rotate(10deg);
+      opacity: 0.7;
+      box-shadow: 0 0 32px 10px #fbc2eb77;
+    }
+
+    .funky0 {background: linear-gradient(120deg, #ff9966, #ff5e62);}
+    .funky1 {background: linear-gradient(120deg, #36d1c4, #b4f5b4);}
+    .funky2 {background: linear-gradient(120deg, #fcf620, #fb8f17);}
+    .funky3 {background: linear-gradient(120deg, #bca3f6, #fbc2eb);}
+    .funky4 {background: linear-gradient(120deg, #89f7fe, #66a6ff);}
+    .funky5 {background: linear-gradient(120deg, #42e695, #3bb2b8);}
+    .funky6 {background: linear-gradient(120deg, #fb8f17, #fcf620);}
+    .funky7 {background: linear-gradient(120deg, #8500ff, #ffa6c1);}
+  </style>
+</head>
+<body>
+  <h2>Funky Bubble Pop Game 🎉</h2>
+  <div class="score-board">
+    Score: <span id="score">0</span>
+    <button id="reset">Reset Game</button>
+  </div>
+  <div id="bubble-container"></div>
+  <script>
+    const container = document.getElementById('bubble-container');
+    const scoreSpan = document.getElementById('score');
+    const resetButton = document.getElementById('reset');
+
+    let score = 0;
+    let bubbleColors = 8;
+    let bubblesTotal = 30;
+
+    function createBubbles() {
+      container.innerHTML = '';
+      for (let i = 0; i < bubblesTotal; i++) {
+        const bubble = document.createElement('div');
+        bubble.className = 'bubble funky' + (i % bubbleColors);
+
+        bubble.tabIndex = 0;
+        bubble.setAttribute('aria-label', 'Pop bubble');
+        bubble.innerHTML = "&#128308;"; // Colorful emoji! (Can swap for emoji or blank)
+
+        bubble.addEventListener('click', popBubble);
+        bubble.addEventListener('keydown', function(e){
+          if (e.key === 'Enter') popBubble.call(bubble);
+        });
+        container.appendChild(bubble);
+      }
+    }
+
+    function popBubble() {
+      if (this.style.opacity === '0.2') return;
+      score++;
+      scoreSpan.textContent = score;
+      this.style.transform = 'scale(1.5) rotate(-10deg)';
+      this.style.opacity = '0.2';
+      this.style.pointerEvents = 'none';
+      // Uncomment for sound:
+      // let audio = new Audio("https://www.soundjay.com/buttons/button-16.mp3"); audio.play();
+    }
+
+    resetButton.onclick = function() {
+      score = 0;
+      scoreSpan.textContent = score;
+      createBubbles();
+    };
+
+    createBubbles();
+  </script>
+</body>
+</html>
